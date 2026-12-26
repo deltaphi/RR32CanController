@@ -30,7 +30,7 @@ void ConsoleManager::initialize_console(void) {
     .stop_bits = UART_STOP_BITS_1,
     .flow_ctrl = UART_HW_FLOWCTRL_DISABLE,
     .rx_flow_ctrl_thresh = 0,
-    .use_ref_tick = true
+    .source_clk = UART_SCLK_REF_TICK
   };
 
   ESP_ERROR_CHECK(uart_param_config(UART_NUM_0 /*CONFIG_ESP_CONSOLE_UART_NUM*/, &uart_config));
