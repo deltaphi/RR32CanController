@@ -7,8 +7,8 @@
 #endif
 
 #if (CAN_DRIVER_ESP32IDF == STD_ON)
-#include "driver/twai.h"
 #include "driver/gpio.h"
+#include "driver/twai.h"
 
 #endif
 

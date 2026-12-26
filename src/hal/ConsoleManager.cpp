@@ -2,8 +2,8 @@
 
 #include "argtable3/argtable3.h"
 #include "driver/uart.h"
-#include "esp_console.h"
 #include "driver/uart_vfs.h"
+#include "esp_console.h"
 #include "linenoise/linenoise.h"
 
 #include "application/ConsoleApplications/actionList.h"

@@ -52,11 +52,11 @@ int TurnoutMain(int argc, char** argv) {
         RR32Can::TurnoutDirectionFromIntegral(direction->ival[0]);
 
     RR32Can::RR32Can.SendAccessoryPacket(machineTurnoutAddress, RR32Can::RailProtocol::MM2,
-                                       turnoutDirection, 1);
+                                         turnoutDirection, 1);
     delay(100);
 
     RR32Can::RR32Can.SendAccessoryPacket(machineTurnoutAddress, RR32Can::RailProtocol::MM2,
-                                       turnoutDirection, 0);
+                                         turnoutDirection, 0);
   }
 
   return returncode;

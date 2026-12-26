@@ -55,10 +55,10 @@ void LocoList::getMenuItems(MenuItems_t& menuItems) {
   if (downloading || downloadFailed || engineCount == 0) {
     menuItems.offset = 0;
     menuItems.numItems = 1;
-    menuItems.items[0] = downloading ? application::view::kFetching
-                        : storageExceeded ? "Too many engines"
-                        : downloadFailed ? "Download failed"
-                        : "No engines";
+    menuItems.items[0] = downloading       ? application::view::kFetching
+                         : storageExceeded ? "Too many engines"
+                         : downloadFailed  ? "Download failed"
+                                           : "No engines";
     return;
   }
 
