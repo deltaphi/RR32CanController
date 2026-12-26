@@ -201,5 +201,25 @@ void MasterControl::setLocoVelocity(RR32Can::Velocity_t velocity) {
   locoControl.setReceivedVelocity(velocity, *this);
 }
 
+void MasterControl::setLocoFunction(RR32Can::Locomotive::Uid_t uid, uint8_t functionIdx,
+                                    bool functionOn) {
+  if (auto* loco = getLoco(uid)) {
+    loco->setFunction(functionIdx, functionOn);
+  }
+}
+
+void MasterControl::setLocoDirection(RR32Can::Locomotive::Uid_t uid,
+                                     RR32Can::EngineDirection direction) {
+  if (auto* loco = getLoco(uid)) {
+    loco->setDirection(direction);
+  }
+}
+
+void MasterControl::changeLocoDirection(RR32Can::Locomotive::Uid_t uid) {
+  if (auto* loco = getLoco(uid)) {
+    loco->changeDirection();
+  }
+}
+
 }  // namespace controller
 }  // namespace application
