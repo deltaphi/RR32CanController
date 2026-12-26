@@ -154,7 +154,8 @@ void LocoControl::updateDisplayOnce(application::model::DisplayModel& displayMan
     const char* protocolString = loco.getProtocolString();
     RR32Can::Locomotive::Address_t address = loco.getAddress();
 
-    snprintf(buf, STRING_CHAR_LENGTH, "%s %i", protocolString, address);
+    snprintf(buf, STRING_CHAR_LENGTH, "%s %u", protocolString,
+             static_cast<unsigned int>(address.value()));
 
   } else {
     strncpy(displayManager.getWritableBuffer(1), application::view::kFetching, STRING_CHAR_LENGTH);
