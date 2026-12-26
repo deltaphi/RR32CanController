@@ -97,8 +97,8 @@ void MasterControl::enterLocoControl() {
 void MasterControl::enterLocoList() {
   printf("MasterControl::enterLocoList\n");
   uiMode = UIMode::LOCOLIST;
+  locoList.requestDownload();
   inputState.loadEncoderPosition(locoList.getCurrentItem());
-  locoList.RequestDownloadAtCursor();
   displayModel.disableCursor();
   locoList.forceDisplayUpdate();
 }

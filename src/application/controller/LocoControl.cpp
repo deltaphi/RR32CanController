@@ -186,7 +186,10 @@ void LocoControl::setReceivedVelocity(RR32Can::Velocity_t velocity, MasterContro
 
 void LocoControl::requestLocoFile() {
   locoDataConsumer.setEngine(&loco);
-  RR32Can::RR32Can.RequestEngine(loco, locoDataConsumer);
+  RR32Can::RR32Can.AbortCurrentConfigRequest();
+  locoDataParser.reset();
+  locoDataParser.startStream(&locoDataConsumer);
+  RR32Can::RR32Can.RequestEngine(loco, &locoDataParser);
 }
 
 void LocoControl::requestLocoData() {

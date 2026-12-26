@@ -2,6 +2,7 @@
 #define __APPLICATION__CONTROLLER__LOCOCONTROL_H__
 
 #include <RR32CanEngineDb/LocoConsumer.h>
+#include <RR32CanEngineDb/util/ConfigDataStreamParser.h>
 #include <RR32Can/Locomotive.h>
 #include "application/model/DisplayModel.h"
 #include "application/model/InputState.h"
@@ -65,7 +66,8 @@ class LocoControl {
 
   RR32Can::Locomotive loco;
 
-  RR32Can::LocoConsumer locoDataConsumer;
+  RR32Can::LocoConsumer locoDataConsumer{};
+  RR32Can::ConfigDataStreamParser locoDataParser{};
 };
 
 }  // namespace controller
