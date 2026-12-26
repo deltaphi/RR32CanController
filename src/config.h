@@ -27,6 +27,15 @@
 #define CAN_DRIVER_SJA1000 STD_OFF
 #define CAN_DRIVER_ESP32IDF STD_ON
 
+// NodeMCU-32S user LED: GPIO2, active high. Use -1 to disable output.
+// Explicit pin because PlatformIO currently selects the generic esp32dev board.
+#ifndef STATUS_LED_PIN
+#define STATUS_LED_PIN (2)
+#endif
+#ifndef STATUS_LED_ACTIVE_HIGH
+#define STATUS_LED_ACTIVE_HIGH (1)
+#endif
+
 #if (CAN_DRIVER_SJA1000 == STD_ON) && (CAN_DRIVER_ESP32IDF == STD_ON)
 #error Only one CAN driver can be active at any time.
 #endif

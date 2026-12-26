@@ -38,6 +38,47 @@ To support hardcoding, a template file "_wificonfig.h" is provided. Copy the
 template to "wificonfig.h" and adjust the configuration information to your
 needs.
 
+### Status LED
+
+`hal::StatusLed` owns GPIO output and nonblocking blink timing. It supports
+`Off`, `On`, and `Blink`, with a configurable on/off interval. Repeated requests
+for the same mode preserve the blink phase.
+
+The application selects the indication in `src/main.cpp`. Currently, CAN
+startup/shutdown errors select a 250 ms blink interval; successful startup or
+shutdown clears the indication. `canManager::hasError()` reports the error and
+has no dependency on LED control. Add future indication priorities in the
+application, rather than in the CAN driver.
+
+The NodeMCU-32S user LED uses **GPIO2**, confirmed by the
+[Arduino board definition](https://github.com/espressif/arduino-esp32/blob/master/variants/nodemcu-32s/pins_arduino.h).
+The standard board's LED is active-high
+([circuit explanation](https://www.yourcee.com/newsinfo/2925899.html)).
+No other firmware pin assignment uses GPIO2, including the alternative hardware
+configurations. Configure `STATUS_LED_PIN` (default `2`; `-1` disables output)
+and `STATUS_LED_ACTIVE_HIGH` (default `1`; `0` for active-low board variants) in
+`src/config.h` or build definitions. These replace the earlier `CAN_ERROR_LED_*`
+names. The pin is explicit because PlatformIO selects the generic `esp32dev`
+board rather than the NodeMCU-32S variant.
+
+**Scheduling:** the LED runs cooperatively in the existing Arduino loop, without
+a separate FreeRTOS task. A human-facing indicator currently does not require
+precise timing, so a separate stack and cross-task synchronization are unnecessary.
+Blocking operations can delay updates: CAN receive allows a 10-second timeout,
+and CAN transmit allows 100 ms. After a delayed update, the LED restores the
+current blink phase without rapid catch-up toggles. If indication must continue
+independently during blocked application code, move LED ownership to a dedicated
+task and send mode changes through a queue. Until then, call all LED methods
+from the main task.
+
+### Class generator
+
+Run `python3 classmaker.py --root src --filename application/model/new_model.h`.
+Directories are created as needed. This generates `new_model.h` and
+`new_model.cpp` with class `NewModel` in namespace `application::model`.
+Existing files are not overwritten. Camel-case stems retain their internal
+capitals (`canManager` becomes `CanManager`).
+
 ### Menuing
 
 #### General concept
@@ -54,7 +95,21 @@ Menu Levels:
 
 Menuing is required to map turnout input buttons to turnouts or action lists.
 
-TODO: Design.
+Use **Settings → Turnout mapping** to map a red/green button pair to a
+turnout or action-list base address. Both buttons share a mapping.
+
+* Select a turnout button; the display shows its zero-based index and direction
+  (even indices are green, odd indices red, matching the current wiring).
+* Turn the encoder to choose the human-readable turnout or action-list number.
+* Press F0 to switch between turnout and action-list mapping.
+* Press the encoder to commit the edited mapping to RAM.
+* Press Shift+encoder to save committed mappings to persistent storage and
+  return to Settings. An uncommitted edit is not saved.
+* Selecting another button discards the current uncommitted edit.
+
+Action lists are created through the `actionList` console command. If the
+database is empty, action-list mode displays "No action lists" and cannot
+commit a mapping; F0 returns to turnout mode.
 
 #### Menuing for Engine Control
 
@@ -115,12 +170,13 @@ Menu Entries:
 When in the Turnout mapping menu:
 
 * Press a button (red or green) for a turnout
-* Display shows number of button and whether red or green was pressed (line 1)
+* Display shows the zero-based button index and its green/red direction (line 1)
 * Display shows human-readable number of currently mapped turnout
 * Use encoder to adjust the number of the turnout
-* pressing the encoder stores the turnout mapping (visual feedback possible?)
+* pressing F0 switches between turnout and action-list mapping
+* pressing the encoder commits the mapping to RAM
 * pressing another turnout button switches to settings for that button
-* pressing shift + encoder leaves the menu.
+* pressing shift + encoder saves committed mappings and returns to Settings.
 
 Possible extension: Use the function buttons to increase/decrease in steps of 10
 

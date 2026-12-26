@@ -142,7 +142,8 @@ void MasterControl::enterTurnoutMenu() {
   printf("MasterControl::enterTurnoutMenu\n");
   uiMode = UIMode::TURNOUTMAPPING;
   displayModel.disableCursor();
-  turnoutMenu.forceDisplayUpdate();
+  turnoutMenu.loadCurrentKey(inputState, turnoutControl.getTurnoutMap(),
+                             turnoutControl.getActionListModel().getDb());
 }
 
 void MasterControl::updateDisplayLoop() {

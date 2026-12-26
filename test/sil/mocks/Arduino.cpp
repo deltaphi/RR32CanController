@@ -3,6 +3,9 @@
 #include <chrono>
 #include <thread>
 
+bool mockMillisEnabled = false;
+uint32_t mockMillis = 0;
+
 long map(long x, long in_min, long in_max, long out_min, long out_max) {
   return (x - in_min) * (out_max - out_min) / (in_max - in_min) + out_min;
 }
@@ -18,6 +21,9 @@ unsigned long micros() {
 }
 
 unsigned long millis() {
+  if (mockMillisEnabled) {
+    return mockMillis;
+  }
   std::chrono::system_clock::time_point currently = std::chrono::system_clock::now();
 
   std::chrono::duration dura = currently.time_since_epoch();

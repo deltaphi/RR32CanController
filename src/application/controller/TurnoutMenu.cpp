@@ -6,7 +6,7 @@ namespace application {
 namespace controller {
 
 void TurnoutMenu::begin(application::controller::TurnoutMapStorageCbk& turnoutMapStorageCbk) {
-  currentKey = TURNOUT_BUTTONS_OFFSET;
+  currentKey = 0;
   this->turnoutMapStorageCbk = &turnoutMapStorageCbk;
 }
 
@@ -14,13 +14,20 @@ void TurnoutMenu::loadCurrentKey(application::model::InputState& inputState,
                                  application::model::TurnoutMap& turnoutMap,
                                  const application::model::ActionListModel::DB_t& actionListDb) {
   currentResult = turnoutMap.lookupTurnout(currentKey);
-  inputState.loadEncoderPosition(RR32Can::HumanTurnoutAddress(currentResult.address).value());
   updateEncoderLimits(actionListDb);
+  const auto position =
+      limiter.limitedValue(RR32Can::HumanTurnoutAddress(currentResult.address).value());
+  inputState.loadEncoderPosition(position);
+  if (!noActionLists ||
+      currentResult.mode == application::model::TurnoutAddressMode::SingleTurnout) {
+    currentResult.address = RR32Can::HumanTurnoutAddress(position);
+  }
   displayUpdateNeeded = true;
 }
 
 void TurnoutMenu::updateEncoderLimits(
     const application::model::ActionListModel::DB_t& actionListDb) {
+  noActionLists = actionListDb.empty();
   switch (currentResult.mode) {
     case application::model::TurnoutAddressMode::SingleTurnout:
       limiter.setMin(RR32Can::HumanTurnoutAddress(RR32Can::kTurnoutAddressMin).value());
@@ -29,7 +36,7 @@ void TurnoutMenu::updateEncoderLimits(
 
     case application::model::TurnoutAddressMode::MultiTurnout:
       limiter.setMin(1);
-      limiter.setMax(actionListDb.size());
+      limiter.setMax(noActionLists ? 1 : actionListDb.size());
       break;
   }
 }
@@ -44,13 +51,23 @@ void TurnoutMenu::loop(application::model::InputState& inputState, MasterControl
       masterControl.enterSettingsMenu();
     } else {
       // Store current mapping in volatile storage.
-      turnoutMap.setLookupTurnout(currentKey, currentResult);
+      if (currentResult.mode == application::model::TurnoutAddressMode::SingleTurnout ||
+          !noActionLists) {
+        turnoutMap.setLookupTurnout(currentKey, currentResult);
+      }
     }
   } else {
     application::model::InputState::FunctionKeyArray_t& functionKey = inputState.getFunctionKeys();
     if (functionKey[0].getAndResetRisingEdge()) {
       currentResult.mode = SwitchMode(currentResult.mode);
       updateEncoderLimits(actionListDb);
+      const auto position =
+          limiter.limitedValue(RR32Can::HumanTurnoutAddress(currentResult.address).value());
+      inputState.loadEncoderPosition(position);
+      if (!noActionLists ||
+          currentResult.mode == application::model::TurnoutAddressMode::SingleTurnout) {
+        currentResult.address = RR32Can::HumanTurnoutAddress(position);
+      }
       displayUpdateNeeded = true;
     }
 
@@ -65,9 +82,10 @@ void TurnoutMenu::loop(application::model::InputState& inputState, MasterControl
       if (limitedPosition != encoderNewPosition) {
         // Hit a limit
         inputState.loadEncoderPosition(limitedPosition);
-      } else {
-        // use the actual value
-        currentResult.address = RR32Can::HumanTurnoutAddress(encoderNewPosition);
+      }
+      if (!noActionLists ||
+          currentResult.mode == application::model::TurnoutAddressMode::SingleTurnout) {
+        currentResult.address = RR32Can::HumanTurnoutAddress(limitedPosition);
       }
       displayUpdateNeeded = true;
       inputState.consumeEncoderPosition();
@@ -90,14 +108,19 @@ void TurnoutMenu::updateDisplay(application::model::DisplayModel& displayManager
                                 const application::model::TurnoutMap& turnoutMap) {
   if (displayUpdateNeeded) {
     snprintf(displayManager.getWritableBuffer(0), STRING_DATATYPE_LENGTH, "Button: %i (%s)",
-             currentKey, "R/G");
+             currentKey, currentKey % 2 == 0 ? "G" : "R");
     RR32Can::HumanTurnoutAddress address = currentResult.address;
 
-    snprintf(
-        displayManager.getWritableBuffer(1), STRING_DATATYPE_LENGTH, "%s: %i",
-        (currentResult.mode == application::model::TurnoutAddressMode::SingleTurnout ? "Turnout"
-                                                                                     : "ActionL"),
-        address.value());
+    if (noActionLists &&
+        currentResult.mode == application::model::TurnoutAddressMode::MultiTurnout) {
+      snprintf(displayManager.getWritableBuffer(1), STRING_DATATYPE_LENGTH, "No action lists");
+    } else {
+      snprintf(
+          displayManager.getWritableBuffer(1), STRING_DATATYPE_LENGTH, "%s: %lu",
+          (currentResult.mode == application::model::TurnoutAddressMode::SingleTurnout ? "Turnout"
+                                                                                       : "ActionL"),
+          static_cast<unsigned long>(address.value()));
+    }
 
     displayUpdateNeeded = false;
   }
