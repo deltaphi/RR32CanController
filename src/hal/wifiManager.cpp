@@ -105,13 +105,13 @@ void WifiInputLoop() {
       printf("\n");
 #endif
 
-      RR32Can::RR32Can.HandlePacket(id, data);
+      RR32Can::RR32Can.HandlePacket({id, data});
     }
   }
 }
 
 void WiFiSendPacket(const RR32Can::Identifier& id, const RR32Can::Data& data) {
-  if (id.command == 0x20) {
+  if (id.getCommand() == RR32Can::Command::REQUEST_CONFIG_DATA) {
     // Send configuration requests via UDP, as can2lan mangles them on TCP.
     WiFiSendPacketUDP(id, data);
   } else {

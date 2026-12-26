@@ -224,7 +224,7 @@ void canManager::loop() {
   RR32Can::Identifier maerklinIdentifier = RR32Can::Identifier::GetIdentifier(message.identifier);
 #endif
 
-  RR32Can::RR32Can.HandlePacket(maerklinIdentifier, maerklinData);
+  RR32Can::RR32Can.HandlePacket({maerklinIdentifier, maerklinData});
 }
 
 void canManager::SendPacket(const RR32Can::Identifier& id, const RR32Can::Data& data) {
