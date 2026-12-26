@@ -141,10 +141,12 @@ bool LocoControl::setLocoInfo(const RR32Can::LocomotiveShortInfo& locoInfo) {
 void LocoControl::updateDisplayOnce(application::model::DisplayModel& displayManager) {
   {
     constexpr static const uint8_t nameLengthLimit =
-        (STRING_CHAR_LENGTH > RR32Can::kEngineNameLength ? STRING_CHAR_LENGTH
+        (STRING_CHAR_LENGTH < RR32Can::kEngineNameLength ? STRING_CHAR_LENGTH
                                                          : RR32Can::kEngineNameLength);
 
-    strncpy(displayManager.getWritableBuffer(0), loco.getName(), nameLengthLimit);
+    auto& nameBuffer = displayManager.getWritableBuffer(0);
+    strncpy(nameBuffer, loco.getName(), nameLengthLimit);
+    nameBuffer[nameLengthLimit] = '\0';
     displayManager.disableCursor();
   }
 
