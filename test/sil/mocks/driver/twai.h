@@ -8,7 +8,8 @@ constexpr int TWAI_STATE_RUNNING = 1;
 constexpr int TWAI_MSG_FLAG_EXTD = 1;
 constexpr int TWAI_MSG_FLAG_RTR = 2;
 #define pdMS_TO_TICKS(ms) (ms)
-#define TWAI_GENERAL_CONFIG_DEFAULT(tx, rx, mode) twai_general_config_t{}
+#define TWAI_GENERAL_CONFIG_DEFAULT(tx, rx, mode) \
+  twai_general_config_t {}
 
 struct twai_general_config_t {
   int tx_queue_len;

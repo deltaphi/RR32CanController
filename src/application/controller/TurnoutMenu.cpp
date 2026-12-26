@@ -18,7 +18,8 @@ void TurnoutMenu::loadCurrentKey(application::model::InputState& inputState,
   const auto position =
       limiter.limitedValue(RR32Can::HumanTurnoutAddress(currentResult.address).value());
   inputState.loadEncoderPosition(position);
-  if (!noActionLists || currentResult.mode == application::model::TurnoutAddressMode::SingleTurnout) {
+  if (!noActionLists ||
+      currentResult.mode == application::model::TurnoutAddressMode::SingleTurnout) {
     currentResult.address = RR32Can::HumanTurnoutAddress(position);
   }
   displayUpdateNeeded = true;
@@ -114,11 +115,11 @@ void TurnoutMenu::updateDisplay(application::model::DisplayModel& displayManager
         currentResult.mode == application::model::TurnoutAddressMode::MultiTurnout) {
       snprintf(displayManager.getWritableBuffer(1), STRING_DATATYPE_LENGTH, "No action lists");
     } else {
-      snprintf(displayManager.getWritableBuffer(1), STRING_DATATYPE_LENGTH, "%s: %lu",
-               (currentResult.mode == application::model::TurnoutAddressMode::SingleTurnout
-                    ? "Turnout"
-                    : "ActionL"),
-               static_cast<unsigned long>(address.value()));
+      snprintf(
+          displayManager.getWritableBuffer(1), STRING_DATATYPE_LENGTH, "%s: %lu",
+          (currentResult.mode == application::model::TurnoutAddressMode::SingleTurnout ? "Turnout"
+                                                                                       : "ActionL"),
+          static_cast<unsigned long>(address.value()));
     }
 
     displayUpdateNeeded = false;

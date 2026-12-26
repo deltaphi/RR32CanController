@@ -14,8 +14,9 @@ TEST_F(MainFixture, IdleScreen) {
 class TurnoutMenuTest : public ::testing::Test {
  protected:
   void SetUp() override {
-    ON_CALL(input.encoder, setPosition(::testing::_))
-        .WillByDefault([this](long value) { position = value; });
+    ON_CALL(input.encoder, setPosition(::testing::_)).WillByDefault([this](long value) {
+      position = value;
+    });
     ON_CALL(input.encoder, getPosition()).WillByDefault([this]() { return position; });
     input.reset();
     for (auto& key : input.getTurnoutKeys()) {

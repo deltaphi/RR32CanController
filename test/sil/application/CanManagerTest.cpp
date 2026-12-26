@@ -13,16 +13,25 @@ int startCalls;
 int stopCalls;
 int uninstallCalls;
 int statusCalls;
-}
+}  // namespace
 
 int twai_driver_install(const twai_general_config_t*, const twai_timing_config_t*,
                         const twai_filter_config_t*) {
   ++installCalls;
   return installResult;
 }
-int twai_start() { ++startCalls; return startResult; }
-int twai_stop() { ++stopCalls; return ESP_OK; }
-int twai_driver_uninstall() { ++uninstallCalls; return uninstallResult; }
+int twai_start() {
+  ++startCalls;
+  return startResult;
+}
+int twai_stop() {
+  ++stopCalls;
+  return ESP_OK;
+}
+int twai_driver_uninstall() {
+  ++uninstallCalls;
+  return uninstallResult;
+}
 int twai_get_status_info(twai_status_info_t* status) {
   ++statusCalls;
   *status = {TWAI_STATE_RUNNING, 0, 0};

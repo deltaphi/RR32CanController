@@ -9,7 +9,7 @@ int configuredMode;
 int writtenPin;
 int ledLevel;
 int writeCount;
-}
+}  // namespace
 
 void pinMode(int pin, int mode) {
   configuredPin = pin;
