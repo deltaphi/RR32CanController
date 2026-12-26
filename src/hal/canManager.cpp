@@ -1,6 +1,8 @@
 #include "canManager.h"
 
 #include <Arduino.h>
+#include <cstdio>
+#include <cstring>
 
 #if (CAN_DRIVER_SJA1000 == STD_ON)
 #include <CAN.h>
@@ -18,13 +20,25 @@
 void canManager::begin() {
   canEnabled = false;
   canBusActive = false;
+  setError(false);
 }
 
 /// Enable the CAN controller.
 void canManager::startCan() {
-  canEnabled = true;
+  if (canEnabled) {
+    return;
+  }
+  canBusActive = false;
 
 #if (CAN_DRIVER_ESP32IDF == STD_ON)
+  // Retry cleanup if an earlier uninstall failed.
+  if (driverInstalled) {
+    if (twai_driver_uninstall() != ESP_OK) {
+      setError(true);
+      return;
+    }
+    driverInstalled = false;
+  }
   // Initialize configuration structures using macro initializers
   twai_general_config_t g_config =
       TWAI_GENERAL_CONFIG_DEFAULT(CAN_TX_PIN, CAN_RX_PIN, TWAI_MODE_NORMAL);
@@ -35,9 +49,11 @@ void canManager::startCan() {
 
   // Install CAN driver
   if (twai_driver_install(&g_config, &t_config, &f_config) == ESP_OK) {
+    driverInstalled = true;
     printf("Driver installed\n");
   } else {
     printf("Failed to install driver\n");
+    setError(true);
     return;
   }
 
@@ -46,6 +62,10 @@ void canManager::startCan() {
     printf("Driver started\n");
   } else {
     printf("Failed to start driver\n");
+    if (twai_driver_uninstall() == ESP_OK) {
+      driverInstalled = false;
+    }
+    setError(true);
     return;
   }
 #endif
@@ -54,33 +74,46 @@ void canManager::startCan() {
 #if (CAN_DRIVER_SJA1000 == STD_ON)
   if (!CAN.begin(250E3)) {
     Serial.println("Starting CAN failed!");
-    // Go into an endless loop if this failed.
-    // TODO: Use the on-board LED of the esp32 to signal a failure
-    while (1);
+    setError(true);
+    return;
   }
 #endif
+  canEnabled = true;
+  canBusActive = true;
+  setError(false);
 }
 
 /// Disable the CAN controller.
 void canManager::stopCan() {
-  canEnabled = false;
+  canBusActive = false;
 #if (CAN_DRIVER_ESP32IDF == STD_ON)
   // Stop CAN driver
-  if (twai_stop() == ESP_OK) {
+  if (!canEnabled || twai_stop() == ESP_OK) {
     printf("CAN Driver stopped\n");
   } else {
     printf("Failed to stop CAN driver\n");
+    setError(true);
     return;
   }
+  canEnabled = false;
 
   // Uninstall CAN driver
-  if (twai_driver_uninstall() == ESP_OK) {
-    printf("CAN Driver installed\n");
+  if (!driverInstalled || twai_driver_uninstall() == ESP_OK) {
+    driverInstalled = false;
+    printf("CAN Driver uninstalled\n");
   } else {
     printf("Failed to uninstall CAN driver\n");
+    setError(true);
     return;
   }
 #endif
+#if (CAN_DRIVER_SJA1000 == STD_ON)
+  if (canEnabled) {
+    CAN.end();
+  }
+#endif
+  canEnabled = false;
+  setError(false);
 }
 
 /// Whether the CAN controller is active and the bus is active.

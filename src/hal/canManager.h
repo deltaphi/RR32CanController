@@ -25,10 +25,17 @@ class canManager {
   /// Whether the CAN controller is active and the bus is active.
   bool isActive() const;
 
+  /// Whether CAN startup or shutdown failed.
+  bool hasError() const { return canError; }
+
   void SendPacket(const RR32Can::Identifier& id, const RR32Can::Data& data);
 
  private:
-  /// Whether CAN should be used, independently of whether it is active
+  void setError(bool error) { canError = error; }
+  bool canError = false;
+  bool driverInstalled = false;
+
+  /// Whether the CAN driver successfully started
   bool canEnabled = false;
 
   /// Whether the CAN is not in an error state

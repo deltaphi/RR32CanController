@@ -12,6 +12,7 @@
 #include "hal/ConsoleManager.h"
 #include "hal/DisplayDriver.h"
 #include "hal/Input.h"
+#include "hal/StatusLed.h"
 #include "hal/storage/ActionListDB.h"
 #include "hal/storage/Settings.h"
 #include "hal/storage/TurnoutMap.h"
@@ -22,6 +23,7 @@
 application::controller::MasterControl masterControl;
 
 canManager canMgr;
+hal::StatusLed statusLed;
 
 ConsoleManager consoleMgr;
 
@@ -58,6 +60,7 @@ TxCbk txCbk;
 void activateCommunicationChannel(application::model::Settings::CommunicationChannel_t channel);
 
 void setup() {
+  statusLed.begin(STATUS_LED_PIN, STATUS_LED_ACTIVE_HIGH);
   // Start serial and wait for its initialization
   consoleMgr.initialize_console();
 
@@ -113,6 +116,10 @@ void loop() {
     activateCommunicationChannel(newChannel);
     activeCommunicationChannel = newChannel;
   }
+
+  // Application-level indication policy; extend here for other status sources.
+  statusLed.setMode(canMgr.hasError() ? hal::StatusLed::Mode::Blink : hal::StatusLed::Mode::Off);
+  statusLed.loop();
 
   auto& displayModel = masterControl.getDisplayModel();
   displayModel.setCan(canMgr.isActive());

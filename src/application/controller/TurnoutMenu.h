@@ -30,20 +30,20 @@ class TurnoutMenu {
   void updateDisplay(application::model::DisplayModel& displayManager,
                      const application::model::TurnoutMap& turnoutMap);
   void forceDisplayUpdate() { displayUpdateNeeded = true; }
-
- private:
-  TurnoutKeyIndex_t currentKey;
-  application::model::TurnoutLookupResult currentResult;
-  application::controller::TurnoutMapStorageCbk* turnoutMapStorageCbk;
-
   void loadCurrentKey(application::model::InputState& inputState,
                       application::model::TurnoutMap& turnoutMap,
                       const application::model::ActionListModel::DB_t& actionListDb);
 
+ private:
+  TurnoutKeyIndex_t currentKey = 0;
+  application::model::TurnoutLookupResult currentResult;
+  application::controller::TurnoutMapStorageCbk* turnoutMapStorageCbk;
+
   void updateEncoderLimits(const application::model::ActionListModel::DB_t& actionListDb);
 
   /// Whether an action was taken that requires an update to the display.
-  bool displayUpdateNeeded;
+  bool displayUpdateNeeded = true;
+  bool noActionLists = false;
 
   application::controller::EncoderLimiter limiter;
 };
