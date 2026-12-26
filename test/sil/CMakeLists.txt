@@ -16,7 +16,7 @@ file(GLOB ARGTABLE3_SOURCES "${PROJECT_SOURCE_DIR}/test/sil/argtable3/src/*.c")
 
 add_executable(ApplicationSilTest
     application/MenuTest.cpp
-    
+
     ${MOCK_SOURCES}
     ${ARGTABLE3_SOURCES}
     ${RR32CAN_SOURCES}

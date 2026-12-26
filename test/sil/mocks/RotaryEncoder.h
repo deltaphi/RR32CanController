@@ -19,9 +19,10 @@
 class RotaryEncoder {
  public:
   enum class Direction { NOROTATION = 0, CLOCKWISE = 1, COUNTERCLOCKWISE = -1 };
+  enum class LatchMode { FOUR3 = 1, FOUR0 = 2, TWO03 = 3 };
 
   // ----- Constructor -----
-  RotaryEncoder(int pin1, int pin2) {}
+  RotaryEncoder(int pin1, int pin2, LatchMode mode = LatchMode::FOUR0) {}
 
   // retrieve the current position
   MOCK_METHOD(long, getPosition, ());
