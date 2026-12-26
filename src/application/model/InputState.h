@@ -71,7 +71,7 @@ class InputState {
 
   /// Contains the last position read from the encoder.
   EncoderInfo_t lastEncoderState;
-  RotaryEncoder encoder{ENCODER_A_PIN, ENCODER_B_PIN};
+  RotaryEncoder encoder{ENCODER_A_PIN, ENCODER_B_PIN, RotaryEncoder::LatchMode::FOUR3};
 
  private:
   Key_t encoderKey;
