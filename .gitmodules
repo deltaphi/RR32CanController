@@ -1,3 +1,4 @@
 [submodule "test/sil/argtable3"]
 	path = test/sil/argtable3
 	url = https://github.com/argtable/argtable3
+	branch = v3.3.1
