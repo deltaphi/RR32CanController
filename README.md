@@ -38,6 +38,22 @@ To support hardcoding, a template file "_wificonfig.h" is provided. Copy the
 template to "wificonfig.h" and adjust the configuration information to your
 needs.
 
+### CAN failure indication
+
+CAN startup failures toggle the board LED every 250 ms without blocking the UI.
+Both CAN drivers use this indication. Successful startup or shutdown clears it.
+Configure `CAN_ERROR_LED_PIN` (default GPIO 2; `-1` disables indication) and
+`CAN_ERROR_LED_ACTIVE_HIGH` (default `1`; use `0` for active-low LEDs) in
+`src/config.h` or through build definitions.
+
+### Class generator
+
+Run `python3 classmaker.py --root src --filename application/model/new_model.h`.
+Directories are created as needed. This generates `new_model.h` and
+`new_model.cpp` with class `NewModel` in namespace `application::model`.
+Existing files are not overwritten. Camel-case stems retain their internal
+capitals (`canManager` becomes `CanManager`).
+
 ### Menuing
 
 #### General concept
@@ -54,7 +70,21 @@ Menu Levels:
 
 Menuing is required to map turnout input buttons to turnouts or action lists.
 
-TODO: Design.
+Use **Settings → Turnout mapping** to map a red/green button pair to a
+turnout or action-list base address. Both buttons share a mapping.
+
+* Select a turnout button; the display shows its zero-based index and direction
+  (even indices are green, odd indices red, matching the current wiring).
+* Turn the encoder to choose the human-readable turnout or action-list number.
+* Press F0 to switch between turnout and action-list mapping.
+* Press the encoder to commit the edited mapping to RAM.
+* Press Shift+encoder to save committed mappings to persistent storage and
+  return to Settings. An uncommitted edit is not saved.
+* Selecting another button discards the current uncommitted edit.
+
+Action lists are created through the `actionList` console command. If the
+database is empty, action-list mode displays "No action lists" and cannot
+commit a mapping; F0 returns to turnout mode.
 
 #### Menuing for Engine Control
 
@@ -115,12 +145,13 @@ Menu Entries:
 When in the Turnout mapping menu:
 
 * Press a button (red or green) for a turnout
-* Display shows number of button and whether red or green was pressed (line 1)
+* Display shows the zero-based button index and its green/red direction (line 1)
 * Display shows human-readable number of currently mapped turnout
 * Use encoder to adjust the number of the turnout
-* pressing the encoder stores the turnout mapping (visual feedback possible?)
+* pressing F0 switches between turnout and action-list mapping
+* pressing the encoder commits the mapping to RAM
 * pressing another turnout button switches to settings for that button
-* pressing shift + encoder leaves the menu.
+* pressing shift + encoder saves committed mappings and returns to Settings.
 
 Possible extension: Use the function buttons to increase/decrease in steps of 10
 
