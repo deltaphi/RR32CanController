@@ -3,6 +3,14 @@
 from optparse import OptionParser
 import sys
 import os
+import re
+
+def makeClassName(stem):
+    parts = re.split(r"[_\-\s]+", stem)
+    name = "".join(part[:1].upper() + part[1:] for part in parts if part)
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", name):
+        raise ValueError("Filename must produce a valid C++ class identifier")
+    return name
 
 def parse_args(args):
     parser = OptionParser()
@@ -10,7 +18,10 @@ def parse_args(args):
     parser.add_option("--root", default=".", help="Root path to create the class in")
     parser.add_option("--filename", help="Path to the file, relative to root")
 
-    return parser.parse_args(args)
+    options, positional = parser.parse_args(args)
+    if not options.filename:
+        parser.error("--filename is required")
+    return options, positional
 
 def pathSplitAll(path):
     head, tail = os.path.split(path)
@@ -30,7 +41,7 @@ def pathSplitAll(path):
     
 
 def makeIncludeGuard(path_components):
-   pathcomponent = "__".join([x.upper() for x in path_components])
+   pathcomponent = "__".join(re.sub(r"[^A-Za-z0-9_]", "_", x.upper()) for x in path_components)
    include_guard = "__{0}_H__".format(pathcomponent)
    return include_guard
 
@@ -74,11 +85,10 @@ class {0} {{
 def main(args):
     options, args = parse_args(args)
 
-    # remove comon prefix and sanitize
-    commonPath = os.path.commonpath((options.filename, options.root))
-    filename = options.filename[len(commonPath):]
-    filename = filename.strip(os.sep)
-    filename = filename.strip('/')
+    # --filename is relative to --root.
+    filename = os.path.normpath(options.filename)
+    if os.path.isabs(filename) or filename == ".." or filename.startswith(".." + os.sep):
+        raise ValueError("--filename must stay within --root")
 
     # Split all path components
     path_components = pathSplitAll(filename)
@@ -86,16 +96,15 @@ def main(args):
     path_components = path_components[:-1]
 
     # remove file extension
-    class_name, _ = os.path.splitext(filename)
-
-    # TODO: make class_name be CamelCase
+    filename_stem, _ = os.path.splitext(filename)
+    class_name = makeClassName(filename_stem)
 
     print("Class name: {0}.Path: {1}".format(class_name, path_components))
 
     namespaces_start, namespaces_end = makeNamespaces(path_components)
     classDef = makeClassDef(class_name)
 
-    path_components.append(class_name)
+    path_components.append(filename_stem)
 
     include_guard = makeIncludeGuard(path_components)
     include = makeInclude(path_components)
@@ -113,6 +122,7 @@ def main(args):
     
     if (not os.path.exists(header_filename) and not os.path.exists(cpp_filename)):
         print("Creating files")
+        os.makedirs(os.path.dirname(header_filename), exist_ok=True)
         with open(header_filename, 'w') as headerfile:
             headerfile.write("""#ifndef {0}\n#define {0}\n\n{1}\n\n{3}\n\n{2}\n\n#endif  // {0}\n""".format(include_guard, namespaces_start, namespaces_end, classDef))
         
@@ -128,4 +138,4 @@ def main(args):
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv))
+    sys.exit(main(sys.argv[1:]))
