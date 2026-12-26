@@ -7,8 +7,8 @@
 #endif
 
 #if (CAN_DRIVER_ESP32IDF == STD_ON)
-#include "driver/twai.h"
 #include "driver/gpio.h"
+#include "driver/twai.h"
 
 #endif
 
@@ -56,8 +56,7 @@ void canManager::startCan() {
     Serial.println("Starting CAN failed!");
     // Go into an endless loop if this failed.
     // TODO: Use the on-board LED of the esp32 to signal a failure
-    while (1)
-      ;
+    while (1);
   }
 #endif
 }

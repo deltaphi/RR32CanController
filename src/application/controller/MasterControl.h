@@ -52,8 +52,10 @@ class MasterControl : public RR32Can::callback::AccessoryCbk,
   void setLocoVelocity(RR32Can::Locomotive::Uid_t uid, RR32Can::Velocity_t velocity) override;
   void setLocoVelocity(RR32Can::Velocity_t velocity) override;
 
-  void setLocoFunction(RR32Can::Locomotive::Uid_t uid, uint8_t functionIdx, bool functionOn) override;
-  void setLocoDirection(RR32Can::Locomotive::Uid_t uid, RR32Can::EngineDirection direction) override;
+  void setLocoFunction(RR32Can::Locomotive::Uid_t uid, uint8_t functionIdx,
+                       bool functionOn) override;
+  void setLocoDirection(RR32Can::Locomotive::Uid_t uid,
+                        RR32Can::EngineDirection direction) override;
   void changeLocoDirection(RR32Can::Locomotive::Uid_t uid) override;
 
   void setSystemState(bool onOff, bool response) override { displayModel.setSystem(onOff); }
@@ -77,8 +79,9 @@ class MasterControl : public RR32Can::callback::AccessoryCbk,
 
   void loopStopKey();
 
-  void OnAccessoryPacket(const RR32Can::TurnoutPacket&, bool response) override{
-      /* Nothing done with turnout packets. */};
+  void OnAccessoryPacket(const RR32Can::TurnoutPacket&, bool response) override {
+    /* Nothing done with turnout packets. */
+  };
 
   application::model::InputState inputState;
 

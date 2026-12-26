@@ -76,7 +76,7 @@ void Turnout::handleButton(uint8_t buttonIndex, uint8_t buttonState) {
                                                            // opposite order
 
       RR32Can::RR32Can.SendAccessoryPacket(turnoutIndex.address, RR32Can::RailProtocol::MM2,
-                                         direction, (buttonState == HIGH ? 1 : 0));
+                                           direction, (buttonState == HIGH ? 1 : 0));
       break;
     }
     case application::model::TurnoutAddressMode::MultiTurnout: {
