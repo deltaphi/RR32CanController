@@ -10,13 +10,13 @@ WiFiClient tcpSocket;
 
 void wifiEventHandler(WiFiEvent_t event) {
   switch (event) {
-    case SYSTEM_EVENT_AP_STADISCONNECTED:
-    case SYSTEM_EVENT_STA_LOST_IP:
+    case ARDUINO_EVENT_WIFI_AP_STADISCONNECTED:
+    case ARDUINO_EVENT_WIFI_STA_LOST_IP:
       wifiConnected = false;
       Serial.println("Wifi disconnected.");
       break;
-    case SYSTEM_EVENT_ETH_GOT_IP:
-    case SYSTEM_EVENT_STA_GOT_IP: {
+    case ARDUINO_EVENT_ETH_GOT_IP:
+    case ARDUINO_EVENT_WIFI_STA_GOT_IP: {
       IPAddress localIP = WiFi.localIP();
       IPAddress subnetMask = WiFi.subnetMask();
 
@@ -45,13 +45,13 @@ void wifiEventHandler(WiFiEvent_t event) {
       wifiConnected = true;
       break;
     }
-    case SYSTEM_EVENT_WIFI_READY:
+    case ARDUINO_EVENT_WIFI_READY:
       Serial.println("Wifi on");
       break;
-    case SYSTEM_EVENT_STA_START:
+    case ARDUINO_EVENT_WIFI_STA_START:
       Serial.println("Wifi: Starting STA mode");
       break;
-    case SYSTEM_EVENT_STA_DISCONNECTED:
+    case ARDUINO_EVENT_WIFI_STA_DISCONNECTED:
       Serial.println("Wifi: STA Disconnected. Connection failed.");
       wifiConnected = false;
       break;
@@ -105,13 +105,13 @@ void WifiInputLoop() {
       printf("\n");
 #endif
 
-      RR32Can::RR32Can.HandlePacket(id, data);
+      RR32Can::RR32Can.HandlePacket({id, data});
     }
   }
 }
 
 void WiFiSendPacket(const RR32Can::Identifier& id, const RR32Can::Data& data) {
-  if (id.command == 0x20) {
+  if (id.getCommand() == RR32Can::Command::REQUEST_CONFIG_DATA) {
     // Send configuration requests via UDP, as can2lan mangles them on TCP.
     WiFiSendPacketUDP(id, data);
   } else {

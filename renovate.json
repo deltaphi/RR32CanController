@@ -4,6 +4,14 @@
   "git-submodules": {
     "enabled": true
   },
+  "packageRules": [
+    {
+      "description": "Track argtable3 release tags",
+      "matchManagers": ["git-submodules"],
+      "matchDepNames": ["test/sil/argtable3"],
+      "versioning": "semver"
+    }
+  ],
   "customDatasources": {
     "platformio": {
       "defaultRegistryUrlTemplate": "https://api.registry.platformio.org/v3/packages/{{{packageName}}}",

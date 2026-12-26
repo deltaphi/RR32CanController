@@ -1,6 +1,5 @@
 ## Project
-src/wificonfig.h
-src/hal/wificonfig.h
+**/wificonfig.h
 src/CMakeLists.txt
 Hardware/ControllerTHT/fp-lib-table
 Hardware/ControllerTHT/sym-lib-table

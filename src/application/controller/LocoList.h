@@ -1,7 +1,9 @@
 #ifndef __APPLICATION__CONTROLLER__LOCOLIST_H__
 #define __APPLICATION__CONTROLLER__LOCOLIST_H__
 
-#include <RR32Can/LocoListConsumer.h>
+#include <array>
+#include <RR32CanEngineDb/LoklisteConsumer.h>
+#include <RR32CanEngineDb/util/ConfigDataStreamParser.h>
 #include <RR32Can/Locomotive.h>
 #include "application/controller/AbstractMenu.h"
 #include "application/model/DisplayModel.h"
@@ -15,7 +17,8 @@ class MasterControl;
 /*
  * \brief Class LocoList
  */
-class LocoList : public application::controller::AbstractMenu {
+class LocoList : public application::controller::AbstractMenu,
+                 public RR32Can::LokListeConsumerCallback {
  public:
   void begin() override;
   void loop(application::model::InputState& inputState, MasterControl& masterControl) override;
@@ -30,14 +33,22 @@ class LocoList : public application::controller::AbstractMenu {
 
   void getMenuItems(MenuItems_t& menuItems) override;
 
-  void notifyEncoderMoved(MenuItemIndex_t newItem) override;
+  MenuItemIndex_t getTotalMenuLength() override { return engineCount; }
 
-  MenuItemIndex_t getTotalMenuLength() override { return browser.getNumEnginesKnownByMaster(); }
-
-  void RequestDownloadAtCursor();
+  void requestDownload();
+  RR32Can::LocomotiveShortInfo* getLokInfoShort(uint32_t index) override;
 
  private:
-  RR32Can::LocoListConsumer browser;
+  // Fixed storage keeps addresses stable throughout a download.
+  static constexpr size_t kMaxEngines = 256;
+  std::array<RR32Can::LocomotiveShortInfo, kMaxEngines> engines;
+  RR32Can::LoklisteConsumer browser{*this};
+  RR32Can::ConfigDataStreamParser parser{};
+  MenuItemIndex_t engineCount = 0;
+  bool downloading = false;
+  bool downloadFailed = false;
+  bool storageExceeded = false;
+  uint32_t downloadStarted = 0;
 };
 
 }  // namespace controller
