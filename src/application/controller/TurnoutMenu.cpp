@@ -58,7 +58,7 @@ void TurnoutMenu::loop(application::model::InputState& inputState, MasterControl
     }
   } else {
     application::model::InputState::FunctionKeyArray_t& functionKey = inputState.getFunctionKeys();
-    if (functionKey[0].getAndResetRisingEdge()) {
+    if (NUM_FBUTTONS > 0 && functionKey[0].getAndResetRisingEdge()) {
       currentResult.mode = SwitchMode(currentResult.mode);
       updateEncoderLimits(actionListDb);
       const auto position =

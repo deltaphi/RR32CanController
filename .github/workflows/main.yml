@@ -33,7 +33,7 @@ jobs:
     - name: Run PlatformIO to fetch libraries for Bluepill
       run: |
         cd ${{ github.workspace }}
-        platformio lib -e esp32dev install
+        platformio lib -e esp32-prototype-v1 install
 
     # Runs a single command using the runners shell
     - uses: lukka/run-cmake@v10.10

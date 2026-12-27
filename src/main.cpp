@@ -12,6 +12,7 @@
 #include "hal/ConsoleManager.h"
 #include "hal/DisplayDriver.h"
 #include "hal/Input.h"
+#include "hal/LocoConsole.h"
 #include "hal/StatusLed.h"
 #include "hal/storage/ActionListDB.h"
 #include "hal/storage/Settings.h"
@@ -26,6 +27,7 @@ canManager canMgr;
 hal::StatusLed statusLed;
 
 ConsoleManager consoleMgr;
+hal::LocoConsole locoConsole;
 
 hal::DisplayDriver displayDriver;
 
@@ -83,7 +85,10 @@ void setup() {
   setupWifi();
 
   activeCommunicationChannel = userSettings.communicationChannel;
-  activateCommunicationChannel(userSettings.communicationChannel);
+#if HARDWARE_VERSION == HW_ENCODER_ONLY
+  activeCommunicationChannel = application::model::Settings::CommunicationChannel_t::CAN;
+#endif
+  activateCommunicationChannel(activeCommunicationChannel);
 
   RR32Can::Station::CallbackStruct callbacks;
   callbacks.tx = &txCbk;
@@ -92,9 +97,12 @@ void setup() {
   callbacks.accessory = &masterControl;
   RR32Can::RR32Can.begin(RR32CanUUID, callbacks);
 
+#if HARDWARE_VERSION != HW_ENCODER_ONLY
   consoleMgr.setupCommands(masterControl.getActionListModel(),
                            masterControl.getActionListProcessor(), actionListStorage);
+#endif
 
+  locoConsole.begin(masterControl);
   consoleMgr.StartTask();
 }
 
@@ -104,6 +112,7 @@ void loop() {
   input.loop();
 
   masterControl.loop();
+  locoConsole.loop();
 
   WifiInputLoop();
 
@@ -111,6 +120,9 @@ void loop() {
 
   application::model::Settings::CommunicationChannel_t newChannel =
       masterControl.getUserSettings().communicationChannel;
+#if HARDWARE_VERSION == HW_ENCODER_ONLY
+  newChannel = application::model::Settings::CommunicationChannel_t::CAN;
+#endif
 
   if (activeCommunicationChannel != newChannel) {
     activateCommunicationChannel(newChannel);

@@ -33,6 +33,19 @@ class MasterControl : public RR32Can::callback::AccessoryCbk,
 
   void loop();
 
+  bool selectLocomotive(const char* name);
+  RR32Can::Locomotive* activeLocomotive() {
+    return uiMode == UIMode::LOCOCONTROL && locoControl.hasValidEngine()
+               ? &locoControl.getLoco() : nullptr;
+  }
+  bool configBusy() const {
+    return externalConfigBusy || uiMode == UIMode::LOCODOWNLOAD || uiMode == UIMode::LOCOLIST;
+  }
+  void setExternalConfigBusy(bool busy) { externalConfigBusy = busy; }
+  bool stopLocomotive();
+  bool setDirection(RR32Can::EngineDirection direction);
+  bool setFunction(uint8_t function, bool on);
+
   // Use by other controllers?
   application::model::DisplayModel& getDisplayModel() { return displayModel; }
 
@@ -87,6 +100,11 @@ class MasterControl : public RR32Can::callback::AccessoryCbk,
 
   application::model::DisplayModel displayModel;
   UIMode uiMode = UIMode::IDLE;
+  bool externalConfigBusy = false;
+  bool awaitingState = false;
+  bool velocityKnown = false;
+  bool directionKnown = false;
+  unsigned long selectionStarted = 0;
 
   Idle idleControl;
   LocoControl locoControl;

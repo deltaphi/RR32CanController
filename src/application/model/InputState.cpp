@@ -17,11 +17,11 @@ void InputState::reset() {
     initKey(functionKeys[i], LOW);
   }
 
-  for (uint8_t i = 0; i < TURNOUT_BUTTONS_OFFSET; ++i) {
+  for (uint8_t i = 0; i < TURNOUT_BUTTONS_COUNT; ++i) {
     initKey(turnoutKeys[i], HIGH);
   }
 
-  encoder.setPosition(0);
+  loadEncoderPosition(0);
 }
 
 void InputState::resetAllEdges() {
@@ -33,7 +33,7 @@ void InputState::resetAllEdges() {
     functionKeys[i].getAndResetEdgeFlag();
   }
 
-  for (uint8_t i = 0; i < TURNOUT_BUTTONS_OFFSET; ++i) {
+  for (uint8_t i = 0; i < TURNOUT_BUTTONS_COUNT; ++i) {
     turnoutKeys[i].getAndResetEdgeFlag();
   }
 }

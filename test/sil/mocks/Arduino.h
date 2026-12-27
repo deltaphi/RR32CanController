@@ -8,8 +8,10 @@
 #define LOW 0x0
 #define HIGH 0x1
 #define OUTPUT 0x1
+#define INPUT_PULLUP 0x2
 void pinMode(int pin, int mode);
 void digitalWrite(int pin, int value);
+int digitalRead(int pin);
 
 // Optional deterministic clock for HAL tests.
 extern bool mockMillisEnabled;
