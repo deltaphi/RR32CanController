@@ -1,9 +1,10 @@
 #ifndef __HAL__INPUT_H__
 #define __HAL__INPUT_H__
 
-#include "AsyncShiftIn.h"
-
 #include "application/model/InputState.h"
+#if SHIFT_REGISTER_LENGTH > 0
+#include "AsyncShiftIn.h"
+#endif
 
 namespace hal {
 
@@ -45,6 +46,11 @@ class Input {
 #endif
 
   application::model::InputState* inputState;
+#if FUNCTION_KEY_MODE == KEY_MODE_ENCODER_ONLY
+  bool buttonSample = true;
+  bool buttonStable = true;
+  unsigned long buttonChangedAt = 0;
+#endif
 };
 
 }  // namespace hal

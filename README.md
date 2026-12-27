@@ -191,6 +191,27 @@ Unit testing requires a C++20-capable compiler on your desktop operating system.
 
 ## Hardware
 
+### Build environments
+
+Run `pio run -e <environment>` from the repository root; add `-t upload` to flash.
+
+| Environment | Hardware version | Configuration |
+|---|---|---|
+| `esp32-prototype-v1` | 1 | First prototype, SSD1306 display, 48-bit shift register |
+| `esp32-prototype-v2` | 2 | Second prototype, SH1106 display, 64-bit shift register |
+| `esp32-handheld` | 3 | Handheld, flipped SSD1306 display, GPIO buttons |
+| `esp32-encoder-only` | 4 | Encoder and direction pushbutton, serial configuration |
+
+Pin assignments are in `src/config.h`. Version 0 was a manual configuration
+placeholder, not a fully specified hardware variant.
+
+### Encoder-only variant
+
+The `esp32-encoder-only` PlatformIO environment supports an encoder with its
+built-in direction pushbutton, without a display or other buttons. Serial
+commands download/list/select locomotives and explicitly save or delete the
+startup default. See [wiring and serial usage](Hardware/EncoderOnly/README.md).
+
 ### PCB
 
 There is a KiCAD PCB design included for turning this project into a handheld device.

@@ -1,4 +1,5 @@
 #include "hal/DisplayDriver.h"
+#if DISPLAY_ATTACHED == STD_ON
 #include "hal/UIAssets.h"
 
 #define FONT_HEIGHT (16u)
@@ -138,3 +139,4 @@ void DisplayDriver::loop(application::model::DisplayModel& displayModel) {
   }
 }
 }  // namespace hal
+#endif

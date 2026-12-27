@@ -42,6 +42,14 @@ class DisplayDriver {
 
 }  // namespace hal
 
+#else
+namespace hal {
+class DisplayDriver {
+ public:
+  void begin() {}
+  void loop(application::model::DisplayModel&) {}
+};
+}  // namespace hal
 #endif /* Display attached */
 
 #endif  // __HAL__DISPLAYDRIVER_H__

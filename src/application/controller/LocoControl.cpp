@@ -18,10 +18,8 @@ void LocoControl::loop(application::model::InputState& inputState, MasterControl
     } else {
       // Encoder pressed
       if (loco.isFullDetailsKnown()) {
-        // Send emergency stop for engine
-        RR32Can::RR32Can.SendEmergencyStop(loco);
-        // Send direction reverse for engine
-        RR32Can::RR32Can.SendEngineDirection(loco, switchDirection(loco.getDirection()));
+        masterControl.setDirection(switchDirection(loco.getDirection()));
+        return;
       }
     }
   }
@@ -181,7 +179,7 @@ void LocoControl::setReceivedVelocity(RR32Can::Velocity_t velocity, MasterContro
   if (uiControl.getUIMode() == MasterControl::UIMode::LOCOCONTROL) {
     application::model::InputState& inputState = uiControl.getInputState();
     if (velocity != inputState.encoder.getPosition()) {
-      inputState.encoder.setPosition(velocity);
+      inputState.loadEncoderPosition(velocity);
     }
   }
 }

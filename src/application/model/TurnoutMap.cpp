@@ -20,14 +20,20 @@ void TurnoutMap::print() const {
 }
 
 application::model::TurnoutLookupResult& TurnoutMap::rangeCheckedMapAt(ButtonIndex_t button) {
+#if TURNOUT_BUTTONS_COUNT == 0
+  // Profiles without turnout inputs have an empty mapping.
+  static TurnoutLookupResult unavailable{};
+  return unavailable;
+#else
   button = buttonToArrayIndex(button);
 
-  if (button > TURNOUT_MAP_LENGTH) {
+  if (button >= TURNOUT_MAP_LENGTH) {
     printf("ERROR: Accessing turnoutMap out of bounds (%i) at %i.\n", TURNOUT_MAP_LENGTH, button);
     button = TURNOUT_MAP_LENGTH - 1;
   }
 
   return turnoutMap[button];
+#endif
 }
 
 application::model::TurnoutLookupResult TurnoutMap::lookupTurnout(uint8_t buttonIndex) const {

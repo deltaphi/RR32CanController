@@ -1,8 +1,6 @@
 #include "hal/Input.h"
 
-#if (FUNCTION_KEY_MODE == KEY_MODE_GPIO)
 #include <Arduino.h>
-#endif
 
 #include "config.h"
 
@@ -28,6 +26,16 @@ void Input::begin(application::model::InputState& inputState) {
   // Initialize data structure
   this->inputState = &inputState;
   inputPtr = this;
+
+#if FUNCTION_KEY_MODE == KEY_MODE_ENCODER_ONLY
+  pinMode(ENCODER_A_PIN, INPUT_PULLUP);
+  pinMode(ENCODER_B_PIN, INPUT_PULLUP);
+  pinMode(KEY_GPIO_ENCODER, INPUT_PULLUP);
+  buttonSample = buttonStable = digitalRead(KEY_GPIO_ENCODER);
+  buttonChangedAt = millis();
+  // InputState treats HIGH -> LOW as the encoder action.
+  setKey(inputState.getEncoderKey(), buttonStable);
+#endif
 
 #if (SHIFT_REGISTER_LENGTH > 0)
   // intialize shift register
@@ -63,6 +71,17 @@ void Input::begin(application::model::InputState& inputState) {
 void Input::loopEncoder() { inputState->encoder.tick(); }
 
 void Input::loopGpio() {
+#if FUNCTION_KEY_MODE == KEY_MODE_ENCODER_ONLY
+  const bool sample = digitalRead(KEY_GPIO_ENCODER);
+  if (sample != buttonSample) {
+    buttonSample = sample;
+    buttonChangedAt = millis();
+  }
+  if (sample != buttonStable && millis() - buttonChangedAt >= 25) {
+    buttonStable = sample;
+    setKey(inputState->getEncoderKey(), sample);
+  }
+#endif
 #if (FUNCTION_KEY_MODE == KEY_MODE_GPIO)
   uint8_t value;
 

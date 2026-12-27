@@ -36,6 +36,7 @@ class LocoControl {
    * the master.
    */
   void requestLocoFile();
+  bool isDownloading() const { return locoDataParser.isProcessing(); }
 
   /**
    * \brief Given the UID is known, request control status info (speed,
@@ -43,7 +44,7 @@ class LocoControl {
    */
   void requestLocoData();
 
-  bool hasValidEngine() const { return loco.isFullDetailsKnown(); }
+  bool hasValidEngine() const { return loco.isFullDetailsKnown() && loco.getUid() != 0; }
 
   void enterLocoControl(application::model::InputState& inputState) {
     inputState.loadEncoderPosition(loco.getVelocity());
@@ -66,7 +67,28 @@ class LocoControl {
 
   RR32Can::Locomotive loco;
 
-  RR32Can::LocoConsumer locoDataConsumer{};
+  class LocoDataConsumer : public RR32Can::LocoConsumer {
+   public:
+    void setEngine(RR32Can::Locomotive* engine) {
+      invalid = false;
+      RR32Can::LocoConsumer::setEngine(engine);
+    }
+    void consumeConfigData(RR32Can::BufferManager& section, RR32Can::BufferManager& key,
+                           RR32Can::BufferManager& value) override {
+      if (section.length() == 5 && memcmp(section.data(), "ERROR", 5) == 0) invalid = true;
+      RR32Can::LocoConsumer::consumeConfigData(section, key, value);
+    }
+    void setStreamComplete() override {
+      if (!invalid && getEngine() && getEngine()->getUid() != 0) {
+        RR32Can::LocoConsumer::setStreamComplete();
+      } else {
+        setStreamAborted();
+      }
+    }
+   private:
+    bool invalid = false;
+  };
+  LocoDataConsumer locoDataConsumer{};
   RR32Can::ConfigDataStreamParser locoDataParser{};
 };
 

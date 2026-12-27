@@ -46,8 +46,17 @@ void MasterControl::checkStateTransition() {
     case UIMode::TURNOUTMAPPING:
       break;
     case UIMode::LOCODOWNLOAD:
-      // Switch to control when an engine was downloaded.
-      if (locoControl.hasValidEngine()) {
+      if (millis() - selectionStarted >= 15000 ||
+          (!awaitingState && !locoControl.isDownloading() && !locoControl.hasValidEngine())) {
+        RR32Can::RR32Can.AbortCurrentConfigRequest();
+        locoControl.reset();
+        enterIdle();
+        printf("Locomotive unavailable or state synchronization timed out.\n");
+      } else if (!awaitingState && locoControl.hasValidEngine()) {
+        RR32Can::RR32Can.FinishCurrentConfigRequest();
+        awaitingState = true;
+        locoControl.requestLocoData();
+      } else if (awaitingState && velocityKnown && directionKnown) {
         enterLocoControl();
       }
   }
@@ -60,8 +69,11 @@ void MasterControl::forwardLoop() {
       idleControl.loop(inputState, *this);
       break;
     case UIMode::LOCOCONTROL:
-    case UIMode::LOCODOWNLOAD:
       locoControl.loop(inputState, *this);
+      break;
+    case UIMode::LOCODOWNLOAD:
+      inputState.consumeEncoderPosition();
+      inputState.resetAllEdges();
       break;
     case UIMode::LOCOLIST:
       locoList.loop(inputState, *this);
@@ -78,6 +90,7 @@ void MasterControl::forwardLoop() {
 void MasterControl::enterIdle() {
   printf("MasterControl::enterIdle\n");
   uiMode = UIMode::IDLE;
+  awaitingState = false;
   idleControl.updateDisplayOnce(displayModel);
 }
 
@@ -88,13 +101,16 @@ void MasterControl::enterLocoControl() {
   } else {
     displayModel.disableCursor();
     uiMode = UIMode::LOCOCONTROL;
+    awaitingState = false;
     locoControl.enterLocoControl(inputState);
+    inputState.resetAllEdges();
     locoControl.requestLocoData();
     locoControl.updateDisplayOnce(displayModel);
   }
 }
 
 void MasterControl::enterLocoList() {
+  if (configBusy()) return;
   printf("MasterControl::enterLocoList\n");
   uiMode = UIMode::LOCOLIST;
   locoList.requestDownload();
@@ -104,31 +120,54 @@ void MasterControl::enterLocoList() {
 }
 
 void MasterControl::enterLocoDownload() {
-  printf("MasterControl::enterLocoDownload\n");
-  uiMode = UIMode::LOCODOWNLOAD;
-
-  // Copy selected engine from locoList to locoControl and start the download of
-  // data
   const RR32Can::LocomotiveShortInfo* locoInfo = locoList.getSelectedEngine();
   if (locoInfo == nullptr) {
-    // No engine was selected, go to IDLE
     enterIdle();
   } else {
-    if (!locoControl.setLocoInfo(*locoInfo)) {
-      // Previous Engine was reselected, go to another mode
-      if (locoControl.hasValidEngine()) {
-        enterLocoControl();
-      } else {
-        enterIdle();
-      }
-    } else {
-      // An actual change was made. Update the UI.
-      locoControl.updateDisplayOnce(displayModel);
-
-      // Request the "lokomotive" data.
-      locoControl.requestLocoFile();
-    }
+    uiMode = UIMode::IDLE;
+    selectLocomotive(locoInfo->getName());
   }
+}
+
+bool MasterControl::selectLocomotive(const char* name) {
+  if (configBusy() || name == nullptr || *name == '\0' ||
+      strlen(name) > RR32Can::kEngineNameLength) return false;
+  RR32Can::LocomotiveShortInfo info;
+  info.setName(name);
+  locoControl.reset();
+  locoControl.setLocoInfo(info);
+  awaitingState = velocityKnown = directionKnown = false;
+  selectionStarted = millis();
+  inputState.loadEncoderPosition(0);
+  inputState.resetAllEdges();
+  uiMode = UIMode::LOCODOWNLOAD;
+  locoControl.updateDisplayOnce(displayModel);
+  locoControl.requestLocoFile();
+  return true;
+}
+
+bool MasterControl::stopLocomotive() {
+  auto* loco = activeLocomotive();
+  if (!loco) return false;
+  RR32Can::RR32Can.SendEmergencyStop(*loco);
+  inputState.loadEncoderPosition(0);
+  return true;
+}
+
+bool MasterControl::setDirection(RR32Can::EngineDirection direction) {
+  auto* loco = activeLocomotive();
+  if (!loco || (direction != RR32Can::EngineDirection::FORWARD &&
+                direction != RR32Can::EngineDirection::REVERSE)) return false;
+  stopLocomotive();
+  RR32Can::RR32Can.SendEngineDirection(*loco, direction);
+  return true;
+}
+
+bool MasterControl::setFunction(uint8_t function, bool on) {
+  auto* loco = activeLocomotive();
+  if (!loco || function >= sizeof(RR32Can::FunctionBits_t) * 8) return false;
+  RR32Can::RR32Can.SendEngineFunction(*loco, function, on);
+  return true;
 }
 
 void MasterControl::enterSettingsMenu() {
@@ -182,7 +221,7 @@ void MasterControl::loopStopKey() {
 
 RR32Can::Locomotive* MasterControl::getLoco(RR32Can::Locomotive::Uid_t engineUid) {
   RR32Can::Locomotive& loco = locoControl.getLoco();
-  if (!loco.isFullDetailsKnown()) {
+  if (!locoControl.hasValidEngine()) {
     return nullptr;
   }
   if (loco.getUidMasked() != engineUid) {
@@ -194,11 +233,13 @@ RR32Can::Locomotive* MasterControl::getLoco(RR32Can::Locomotive::Uid_t engineUid
 
 void MasterControl::setLocoVelocity(RR32Can::Locomotive::Uid_t uid, RR32Can::Velocity_t velocity) {
   if (getLoco(uid) != 0) {
+    if (awaitingState) velocityKnown = true;
     locoControl.setReceivedVelocity(velocity, *this);
   }
 }
 
 void MasterControl::setLocoVelocity(RR32Can::Velocity_t velocity) {
+  if (awaitingState) velocityKnown = true;
   locoControl.setReceivedVelocity(velocity, *this);
 }
 
@@ -213,6 +254,8 @@ void MasterControl::setLocoDirection(RR32Can::Locomotive::Uid_t uid,
                                      RR32Can::EngineDirection direction) {
   if (auto* loco = getLoco(uid)) {
     loco->setDirection(direction);
+    if (awaitingState && (direction == RR32Can::EngineDirection::FORWARD ||
+                          direction == RR32Can::EngineDirection::REVERSE)) directionKnown = true;
   }
 }
 

@@ -5,18 +5,21 @@
 #include "RR32Can/Constants.h"
 #include "RR32Can_config.h"
 
-// Use 0 for "manual settings", 1 for first prototype, 2 for second prototype, 3 for control only
-#define HARDWARE_VERSION (1)
-
+// 1/2: prototypes, 3: handheld, 4: encoder and pushbutton only.
+#define HW_ENCODER_ONLY (4)
 #ifndef HARDWARE_VERSION
-#error "You must set a Hardware verison. Use 0 if unsure."
+#define HARDWARE_VERSION (1)
 #endif
 
 /*
  * Configuration of attached hardware
  */
 
+#if HARDWARE_VERSION == HW_ENCODER_ONLY
+#define DISPLAY_ATTACHED STD_OFF
+#else
 #define DISPLAY_ATTACHED STD_ON
+#endif
 #define ENCODER_ENABLED STD_ON
 
 #define S88_DATA_IN_PIN (18)
@@ -91,12 +94,16 @@
 #if (HARDWARE_VERSION == 1 || HARDWARE_VERSION == 2)
 #define ENCODER_A_PIN (35)
 #define ENCODER_B_PIN (32)
-#elif (HARDWARE_VERSION == 3)
+#elif (HARDWARE_VERSION == 3 || HARDWARE_VERSION == HW_ENCODER_ONLY)
 #define ENCODER_A_PIN (18)
 #define ENCODER_B_PIN (23)
 #endif
 
+#if HARDWARE_VERSION == HW_ENCODER_ONLY
+#define NUM_FBUTTONS (0)
+#else
 #define NUM_FBUTTONS (5)
+#endif
 #endif  // ENCODER_ENABLED
 
 #if (HARDWARE_VERSION == 1)
@@ -107,7 +114,7 @@
 #define SHIFT_REGISTER_LENGTH (64U)
 #define TURNOUT_BUTTONS_OFFSET (8)
 #define TURNOUT_BUTTONS_COUNT (SHIFT_REGISTER_LENGTH - TURNOUT_BUTTONS_OFFSET)
-#elif (HARDWARE_VERSION == 3)
+#elif (HARDWARE_VERSION == 3 || HARDWARE_VERSION == HW_ENCODER_ONLY)
 #define SHIFT_REGISTER_LENGTH (0U)
 #define TURNOUT_BUTTONS_OFFSET (0)
 #define TURNOUT_BUTTONS_COUNT (0U)
@@ -132,11 +139,14 @@
  */
 #define KEY_MODE_SHIFTREGISTER (1)
 #define KEY_MODE_GPIO (2)
+#define KEY_MODE_ENCODER_ONLY (3)
 
 #if (HARDWARE_VERSION == 1 || HARDWARE_VERSION == 2)
 #define FUNCTION_KEY_MODE KEY_MODE_SHIFTREGISTER
-#elif (HARDWARE_VERION == 3)
+#elif (HARDWARE_VERSION == 3)
 #define FUNCTION_KEY_MODE KEY_MODE_GPIO
+#elif (HARDWARE_VERSION == HW_ENCODER_ONLY)
+#define FUNCTION_KEY_MODE KEY_MODE_ENCODER_ONLY
 #else
 // Define your own
 #define FUNCTION_KEY_MODE KEY_MODE_GPIO
@@ -148,6 +158,10 @@
 #define KEY_BIT_STOP (6)
 #define KEY_BIT_F_OFFSET (0)
 #define KEY_BIT_F_COUNT (NUM_FBUTTONS)
+#endif
+
+#if (FUNCTION_KEY_MODE == KEY_MODE_ENCODER_ONLY)
+#define KEY_GPIO_ENCODER (16)
 #endif
 
 #if (FUNCTION_KEY_MODE == KEY_MODE_GPIO)
