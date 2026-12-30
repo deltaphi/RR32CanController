@@ -81,6 +81,23 @@ class LocoControl {
         invalid = true;
       }
       RR32Can::LocoConsumer::consumeConfigData(section, key, value);
+      if (getEngine() != nullptr && key.length() == 3 && memcmp(key.data(), "typ", 3) == 0) {
+        // Config values are length-delimited; make sure the protocol string is
+        // null-terminated and contains no trailing buffer garbage.
+        char protocol[RR32Can::Locomotive::kProtocolNameMaxLength] = {};
+        const size_t maxLen = sizeof(protocol) - 1;
+        const size_t len = value.length() < maxLen ? value.length() : maxLen;
+        for (size_t i = 0; i < len; ++i) {
+          const unsigned char c = static_cast<unsigned char>(value.data()[i]);
+          const bool alnum = (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') ||
+                             (c >= 'a' && c <= 'z');
+          if (!alnum) {
+            break;
+          }
+          protocol[i] = static_cast<char>(c);
+        }
+        getEngine()->setProtocolString(protocol);
+      }
     }
     void setStreamComplete() override {
       if (!invalid && getEngine()) {

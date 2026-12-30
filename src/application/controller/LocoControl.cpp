@@ -153,10 +153,20 @@ void LocoControl::updateDisplayOnce(application::model::DisplayModel& displayMan
   if (loco.isFullDetailsKnown()) {
     char* buf = displayManager.getWritableBuffer(1);
 
+    char protocol[RR32Can::Locomotive::kProtocolNameMaxLength + 1] = {};
     const char* protocolString = loco.getProtocolString();
+    for (size_t i = 0; i < RR32Can::Locomotive::kProtocolNameMaxLength; ++i) {
+      const unsigned char c = static_cast<unsigned char>(protocolString[i]);
+      const bool alnum = (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') ||
+                         (c >= 'a' && c <= 'z');
+      if (!alnum) {
+        break;
+      }
+      protocol[i] = static_cast<char>(c);
+    }
     RR32Can::Locomotive::Address_t address = loco.getAddress();
 
-    snprintf(buf, STRING_CHAR_LENGTH, "%s %u", protocolString,
+    snprintf(buf, STRING_CHAR_LENGTH, "%s %u", protocol,
              static_cast<unsigned int>(address.value()));
 
   } else {
