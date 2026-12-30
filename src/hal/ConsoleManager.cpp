@@ -7,7 +7,9 @@
 #include "linenoise/linenoise.h"
 
 #include "application/ConsoleApplications/actionList.h"
+#include "application/ConsoleApplications/loco.h"
 #include "application/ConsoleApplications/switchTurnout.h"
+#include "application/controller/SerialBridge.h"
 
 #include "config.h"
 
@@ -84,7 +86,8 @@ int commandDefaultHandler(int argc, char** argv) {
 
 void ConsoleManager::setupCommands(application::model::ActionListModel& actionListModel,
                                    application::controller::ActionListControl& actionListProcessor,
-                                   application::controller::ActionlistStorageCbk& scbk) {
+                                   application::controller::ActionlistStorageCbk& scbk,
+                                   application::controller::SerialBridge& serialBridge) {
   {
     esp_console_cmd_t setParam{
       command : "setParam",
@@ -98,6 +101,7 @@ void ConsoleManager::setupCommands(application::model::ActionListModel& actionLi
 
   application::ConsoleApplications::SwitchTurnout::Setup();
   application::ConsoleApplications::ActionList::Setup(actionListModel, actionListProcessor, scbk);
+  application::ConsoleApplications::Loco::Setup(serialBridge);
 }
 
 void ConsoleTask(void* parameter) {
@@ -149,4 +153,20 @@ void ConsoleTask(void* parameter) {
 
 void ConsoleManager::StartTask() {
   xTaskCreate(ConsoleTask, "ConsoleTask", 10000, nullptr, 0, &consoleTaskHandle);
+}
+
+void ConsoleOutputTask(void* parameter) {
+  auto* serialBridge = static_cast<application::controller::SerialBridge*>(parameter);
+  char text[160];
+  while (true) {
+    if (serialBridge->takeReply(text, sizeof(text))) {
+      printf("%s\n", text);
+    } else {
+      vTaskDelay(pdMS_TO_TICKS(10));
+    }
+  }
+}
+
+void ConsoleManager::StartOutputTask(application::controller::SerialBridge& serialBridge) {
+  xTaskCreate(ConsoleOutputTask, "ConsoleOutputTask", 4096, &serialBridge, 1, &outputTaskHandle);
 }

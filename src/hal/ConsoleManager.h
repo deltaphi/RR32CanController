@@ -6,6 +6,12 @@
 
 #include "application/controller/ActionListControl.h"
 
+namespace application {
+namespace controller {
+class SerialBridge;
+}
+}  // namespace application
+
 /*
  * \brief Class ConsoleManager
  */
@@ -15,10 +21,13 @@ class ConsoleManager {
   void StartTask();
   void setupCommands(application::model::ActionListModel& actionListModel,
                      application::controller::ActionListControl& actionListProcessor,
-                     application::controller::ActionlistStorageCbk& scbk);
+                     application::controller::ActionlistStorageCbk& scbk,
+                     application::controller::SerialBridge& serialBridge);
+  void StartOutputTask(application::controller::SerialBridge& serialBridge);
 
  private:
   TaskHandle_t consoleTaskHandle;
+  TaskHandle_t outputTaskHandle;
 };
 
 #endif  // __HAL_CONSOLEMANAGER_H__

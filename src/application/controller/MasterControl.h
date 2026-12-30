@@ -4,6 +4,7 @@
 #include "application/controller/Idle.h"
 #include "application/controller/LocoControl.h"
 #include "application/controller/LocoList.h"
+#include "application/controller/LocoSelection.h"
 #include "application/controller/SettingsMenu.h"
 #include "application/controller/Turnout.h"
 #include "application/controller/TurnoutMenu.h"
@@ -32,6 +33,16 @@ class MasterControl : public RR32Can::callback::AccessoryCbk,
              application::controller::ActionlistStorageCbk& actionListCallback);
 
   void loop();
+
+  bool selectLocomotive(const char* name);
+  RR32Can::Locomotive* activeLocomotive() {
+    return uiMode == UIMode::LOCOCONTROL && locoControl.hasValidEngine() ? &locoControl.getLoco()
+                                                                         : nullptr;
+  }
+  bool configBusy() const {
+    return externalConfigBusy || uiMode == UIMode::LOCODOWNLOAD || uiMode == UIMode::LOCOLIST;
+  }
+  void setExternalConfigBusy(bool busy) { externalConfigBusy = busy; }
 
   // Use by other controllers?
   application::model::DisplayModel& getDisplayModel() { return displayModel; }
@@ -75,6 +86,7 @@ class MasterControl : public RR32Can::callback::AccessoryCbk,
  private:
   void checkStateTransition();
   void forwardLoop();
+  bool beginLocoSelection(const RR32Can::LocomotiveShortInfo& locoInfo);
   void updateDisplayLoop();
 
   void loopStopKey();
@@ -87,9 +99,11 @@ class MasterControl : public RR32Can::callback::AccessoryCbk,
 
   application::model::DisplayModel displayModel;
   UIMode uiMode = UIMode::IDLE;
+  bool externalConfigBusy = false;
 
   Idle idleControl;
   LocoControl locoControl;
+  LocoSelection locoSelection;
   LocoList locoList;
 
   Turnout turnoutControl;

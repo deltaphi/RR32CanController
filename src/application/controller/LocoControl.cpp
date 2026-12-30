@@ -181,7 +181,7 @@ void LocoControl::setReceivedVelocity(RR32Can::Velocity_t velocity, MasterContro
   if (uiControl.getUIMode() == MasterControl::UIMode::LOCOCONTROL) {
     application::model::InputState& inputState = uiControl.getInputState();
     if (velocity != inputState.encoder.getPosition()) {
-      inputState.encoder.setPosition(velocity);
+      inputState.loadEncoderPosition(velocity);
     }
   }
 }
