@@ -62,6 +62,21 @@ void MasterControl::forwardLoop() {
       locoControl.loop(inputState, *this);
       break;
     case UIMode::LOCODOWNLOAD: {
+      if (uiLocoDownload) {
+        if (locoControl.hasValidEngine()) {
+          RR32Can::RR32Can.FinishCurrentConfigRequest();
+          uiLocoDownload = false;
+          enterLocoControl();
+        } else if (millis() - uiLocoDownloadStarted >= 15000) {
+          RR32Can::RR32Can.AbortCurrentConfigRequest();
+          locoControl.reset();
+          uiLocoDownload = false;
+          enterIdle();
+        } else if (!locoControl.isDownloading()) {
+          // Stream ended without full details; wait for timeout or retry selection.
+        }
+        break;
+      }
       const LocoSelection::LoopResult result = locoSelection.loop(locoControl, inputState);
       if (result == LocoSelection::LoopResult::Succeeded) {
         enterLocoControl();
@@ -121,7 +136,7 @@ void MasterControl::enterLocoDownload() {
   if (locoInfo == nullptr) {
     enterIdle();
   } else {
-    beginLocoSelection(*locoInfo);
+    beginUiLocoDownload(*locoInfo);
   }
 }
 
@@ -132,10 +147,33 @@ bool MasterControl::selectLocomotive(const char* name) {
   }
   RR32Can::LocomotiveShortInfo info;
   info.setName(name);
-  return beginLocoSelection(info);
+  return beginLocoSelection(info, true);
 }
 
-bool MasterControl::beginLocoSelection(const RR32Can::LocomotiveShortInfo& locoInfo) {
+bool MasterControl::beginUiLocoDownload(const RR32Can::LocomotiveShortInfo& locoInfo) {
+  if (!locoControl.setLocoInfo(locoInfo)) {
+    if (locoControl.hasValidEngine()) {
+      enterLocoControl();
+      return true;
+    }
+    locoControl.reset();
+    if (!locoControl.setLocoInfo(locoInfo)) {
+      enterIdle();
+      return false;
+    }
+  }
+  inputState.loadEncoderPosition(0);
+  inputState.resetAllEdges();
+  uiMode = UIMode::LOCODOWNLOAD;
+  uiLocoDownload = true;
+  uiLocoDownloadStarted = millis();
+  locoControl.updateDisplayOnce(displayModel);
+  locoControl.requestLocoFile();
+  return true;
+}
+
+bool MasterControl::beginLocoSelection(const RR32Can::LocomotiveShortInfo& locoInfo,
+                                       bool synchronizeState) {
   const LocoSelection::StartResult result = locoSelection.start(locoInfo, locoControl);
   if (result == LocoSelection::StartResult::AlreadySelected) {
     enterLocoControl();
@@ -149,6 +187,7 @@ bool MasterControl::beginLocoSelection(const RR32Can::LocomotiveShortInfo& locoI
   inputState.loadEncoderPosition(0);
   inputState.resetAllEdges();
   uiMode = UIMode::LOCODOWNLOAD;
+  uiLocoDownload = !synchronizeState;
   locoControl.updateDisplayOnce(displayModel);
   return true;
 }

@@ -92,7 +92,10 @@ class MasterControl : public RR32Can::callback::AccessoryCbk,
  private:
   void checkStateTransition();
   void forwardLoop();
-  bool beginLocoSelection(const RR32Can::LocomotiveShortInfo& locoInfo);
+  bool beginLocoSelection(const RR32Can::LocomotiveShortInfo& locoInfo, bool synchronizeState);
+  bool beginUiLocoDownload(const RR32Can::LocomotiveShortInfo& locoInfo);
+  bool uiLocoDownload = false;
+  unsigned long uiLocoDownloadStarted = 0;
   void updateDisplayLoop();
 
   void loopStopKey();
