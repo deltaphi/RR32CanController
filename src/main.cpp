@@ -19,6 +19,7 @@
 #include "hal/wifiManager.h"
 
 #include "application/controller/MasterControl.h"
+#include "application/controller/SerialBridge.h"
 
 application::controller::MasterControl masterControl;
 
@@ -26,6 +27,7 @@ canManager canMgr;
 hal::StatusLed statusLed;
 
 ConsoleManager consoleMgr;
+application::controller::SerialBridge serialBridge;
 
 hal::DisplayDriver displayDriver;
 
@@ -93,8 +95,9 @@ void setup() {
   RR32Can::RR32Can.begin(RR32CanUUID, callbacks);
 
   consoleMgr.setupCommands(masterControl.getActionListModel(),
-                           masterControl.getActionListProcessor(), actionListStorage);
+                           masterControl.getActionListProcessor(), actionListStorage, serialBridge);
 
+  consoleMgr.StartOutputTask(serialBridge);
   consoleMgr.StartTask();
 }
 
@@ -104,6 +107,7 @@ void loop() {
   input.loop();
 
   masterControl.loop();
+  serialBridge.loop(masterControl);
 
   WifiInputLoop();
 
