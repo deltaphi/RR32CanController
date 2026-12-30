@@ -16,9 +16,7 @@ namespace application {
 namespace ConsoleApplications {
 namespace ActionList {
 
-static application::model::ActionListModel* actionListModel;
-static application::controller::ActionListControl* actionListProcessor;
-static application::controller::ActionlistStorageCbk* storageCbk;
+static application::services::AccessoryService* accessories;
 
 static const char* programName = "actionList";
 
@@ -37,12 +35,8 @@ struct arg_end* argEnd = arg_end(5);
 
 static void* argtable[] = {subcommand, actionListIndex, actions, argEnd};
 
-void Setup(application::model::ActionListModel& alm,
-           application::controller::ActionListControl& alp,
-           application::controller::ActionlistStorageCbk& scbk) {
-  actionListModel = &alm;
-  actionListProcessor = &alp;
-  storageCbk = &scbk;
+void Setup(application::services::AccessoryService& service) {
+  accessories = &service;
 
   esp_console_cmd_t actuateTurnout{
     .command = programName,
@@ -85,7 +79,7 @@ int ActionListMain(int argc, char** argv) {
 }
 
 int checkListIndex(int listIndex) {
-  if (listIndex < 0 || listIndex >= actionListModel->getNumActionLists()) {
+  if (listIndex < 0 || listIndex >= accessories->actionLists().getNumActionLists()) {
     // out of range, parameter error
     return 1;
   } else {
@@ -94,7 +88,7 @@ int checkListIndex(int listIndex) {
 }
 
 int DumpActionLists() {
-  actionListModel->printActionLists(programName);
+  accessories->actionLists().printActionLists(programName);
   return 0;
 }
 
@@ -104,7 +98,7 @@ int ExecuteActionList(RR32Can::HumanTurnoutAddress humanListIndex) {
   if (listIndexCheck != 0) {
     return listIndexCheck;
   } else {
-    bool result = actionListProcessor->requestActionList(listIndex.value());
+    bool result = accessories->executeActionList(listIndex.value());
     if (result) {
       return 0;
     } else {
@@ -122,36 +116,23 @@ int SetActionList(RR32Can::HumanTurnoutAddress humanListIndex, arg_int* actions)
   } else {
     printf("ActionList with %i parameters.\n", actions->count);
 
-    application::model::ActionListModel::DB_t& db = actionListModel->getDb();
-
-    // Find or create the ActionList to be edited.
-
-    if (listIndex.value() >= db.size()) {
-      // create one (or more) new entries
-      db.resize(listIndex.value() + 1);
-    }
-
-    application::model::ActionListModel::DB_t::iterator dbIt = db.begin();
-    std::advance(dbIt, listIndex.value());
-
-    // Clear the list and fill it with new entries
-    dbIt->clear();
-
+    std::vector<model::TurnoutAction> newActions;
     for (int i = 0; i < actions->count; i += 2) {
       model::TurnoutAction action;
       action.address = RR32Can::HumanTurnoutAddress(actions->ival[i]);
       action.direction = RR32Can::TurnoutDirectionFromIntegral(actions->ival[i + 1]);
-      dbIt->push_back(action);
+      newActions.push_back(action);
     }
 
-    printf("ActionList with %i elements stored.\n", dbIt->size());
+    accessories->setActionList(listIndex.value(), newActions);
+    printf("ActionList with %i elements stored.\n", static_cast<int>(newActions.size()));
     return 0;
   }
 }
 
 int SaveActionLists() {
   printf("Saving ActionLists to SPIFFS.\n");
-  storageCbk->store(actionListModel->getDb());
+  accessories->saveActionLists();
   return 0;
 }
 

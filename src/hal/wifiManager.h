@@ -6,8 +6,11 @@
 
 #include <WiFiClient.h>
 
+#include <functional>
+
 #include "wificonfig.h"
 
+#include "RR32Can/messages/CanFrame.h"
 #include "RR32Can/messages/Data.h"
 #include "RR32Can/messages/Identifier.h"
 
@@ -23,7 +26,8 @@ void setupWifi();
 void startWifi();
 void stopWifi();
 
-void WifiInputLoop(void);
+using WifiFrameHandler = std::function<void(const RR32Can::CanFrame&)>;
+void WifiInputLoop(const WifiFrameHandler& handler);
 
 void WiFiSendPacket(const RR32Can::Identifier& id, const RR32Can::Data& data);
 void WiFiSendPacketUDP(const RR32Can::Identifier& id, const RR32Can::Data& data);

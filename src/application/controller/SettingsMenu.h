@@ -2,7 +2,7 @@
 #define __APPLICATION__CONTROLLER__SETTINGSMENU_H__
 
 #include "application/controller/AbstractMenu.h"
-#include "application/controller/SettingsStorageCbk.h"
+#include "application/services/SettingsService.h"
 #include "application/model/InputState.h"
 #include "application/model/Settings.h"
 
@@ -18,9 +18,9 @@ class SettingsMenu : public application::controller::AbstractMenu {
  public:
   static constexpr const uint8_t kNumMenuEntries = 3;
 
-  void begin(application::controller::SettingsStorageCbk& storageCbk);
+  void begin(application::services::SettingsService& settingsService);
 
-  const application::model::Settings& getUserSettings() const { return settings; }
+  const application::model::Settings& getUserSettings() const { return settingsService->get(); }
 
  protected:
   /// Callback when a menu item is selected.
@@ -54,8 +54,7 @@ class SettingsMenu : public application::controller::AbstractMenu {
 
   static const char* kMenuEntries[kNumMenuEntries];
 
-  application::model::Settings settings;
-  application::controller::SettingsStorageCbk* storageCbk = nullptr;
+  application::services::SettingsService* settingsService = nullptr;
 };
 
 }  // namespace controller

@@ -83,7 +83,7 @@ void stopWifi() {
 
 bool isWifiAvailable() { return wifiConnected; }
 
-void WifiInputLoop() {
+void WifiInputLoop(const WifiFrameHandler& handler) {
   if (wifiConnected) {
     if (tcpSocket.available()) {
       // interpret as a CAN packet
@@ -105,7 +105,9 @@ void WifiInputLoop() {
       printf("\n");
 #endif
 
-      RR32Can::RR32Can.HandlePacket({id, data});
+      if (handler) {
+        handler({id, data});
+      }
     }
   }
 }

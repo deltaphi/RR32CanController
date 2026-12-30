@@ -15,30 +15,29 @@ const char* SettingsMenu::kConnectionSettingsMapping = "Connection Settings";
 
 const char* SettingsMenu::kMenuEntries[kNumMenuEntries] = {kTurnoutMapping, kUseCAN, kUseWifi};
 
-void SettingsMenu::begin(application::controller::SettingsStorageCbk& storageCbk) {
-  this->storageCbk = &storageCbk;
-  this->storageCbk->load(&settings);
+void SettingsMenu::begin(application::services::SettingsService& settingsService) {
+  this->settingsService = &settingsService;
   AbstractMenu::begin();
 }
 
 void SettingsMenu::abortMenu(MasterControl& masterControl) {
-  this->storageCbk->store(&settings);
+  this->settingsService->save();
   masterControl.enterLocoControl();
 }
 
 void SettingsMenu::advanceMenu(MenuItemIndex_t menuItem, MasterControl& masterControl) {
   switch (menuItem) {
     case 0:
-      this->storageCbk->store(&settings);
+      this->settingsService->save();
       masterControl.enterTurnoutMenu();
       break;
     case 1:
       // disable WiFi, enable CAN
-      settings.communicationChannel = application::model::Settings::CommunicationChannel_t::CAN;
+      settingsService->setChannel(application::model::Settings::CommunicationChannel_t::CAN);
       break;
     case 2:
       // disable CAN, enable WiFi
-      settings.communicationChannel = application::model::Settings::CommunicationChannel_t::WIFI;
+      settingsService->setChannel(application::model::Settings::CommunicationChannel_t::WIFI);
       break;
     default:
       printf("SettingsMenu: Unknown menu item %li.\n", menuItem);

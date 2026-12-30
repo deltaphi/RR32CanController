@@ -1,19 +1,13 @@
 #ifndef __APPLICATION__CONTROLLER__ACTIONLISTSTORAGECBK_H__
 #define __APPLICATION__CONTROLLER__ACTIONLISTSTORAGECBK_H__
 
-#include "application/model/ActionListModel.h"
+#include "application/ports/Storage.h"
 
 namespace application {
 namespace controller {
 
-/*
- * \brief Class ActionlistStorageCbk
- */
-class ActionlistStorageCbk {
- public:
-  virtual bool load(application::model::ActionListModel::DB_t& db) = 0;
-  virtual void store(const application::model::ActionListModel::DB_t& db) = 0;
-};
+// Backwards-compatible name; the canonical port is ports::ActionListStore.
+using ActionlistStorageCbk = application::ports::ActionListStore;
 
 }  // namespace controller
 }  // namespace application
