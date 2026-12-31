@@ -1,19 +1,13 @@
 #ifndef __APPLICATION__CONTROLLER__TURNOUTMAPSTORAGECBK_H__
 #define __APPLICATION__CONTROLLER__TURNOUTMAPSTORAGECBK_H__
 
-#include "application/model/TurnoutMap.h"
+#include "application/ports/Storage.h"
 
 namespace application {
 namespace controller {
 
-/*
- * \brief Class TurnoutMapStorageCbk
- */
-class TurnoutMapStorageCbk {
- public:
-  virtual bool load(application::model::TurnoutMap& turnoutMap) = 0;
-  virtual void store(const application::model::TurnoutMap& turnoutMap) = 0;
-};
+// Backwards-compatible name; the canonical port is ports::TurnoutMapStore.
+using TurnoutMapStorageCbk = application::ports::TurnoutMapStore;
 
 }  // namespace controller
 }  // namespace application

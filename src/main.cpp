@@ -4,7 +4,9 @@
 
 #include "config.h"
 
-#include "hal/canManager.h"
+#include "adapters/can/CanTransport.h"
+#include "adapters/wifi/WifiTransport.h"
+#include "application/services/ConnectionService.h"
 
 #include <RR32Can/RR32Can.h>
 #include "RR32Can/callback/TxCbk.h"
@@ -16,20 +18,21 @@
 #include "hal/storage/ActionListDB.h"
 #include "hal/storage/Settings.h"
 #include "hal/storage/TurnoutMap.h"
-#include "hal/wifiManager.h"
 
 #include "application/controller/MasterControl.h"
+#include "application/controller/SerialBridge.h"
 
 application::controller::MasterControl masterControl;
 
-canManager canMgr;
+adapters::can::CanTransport canTransport;
+adapters::wifi::WifiTransport wifiTransport;
+application::services::ConnectionService connectionService(canTransport, wifiTransport);
 hal::StatusLed statusLed;
 
 ConsoleManager consoleMgr;
+application::controller::SerialBridge serialBridge;
 
 hal::DisplayDriver displayDriver;
-
-application::model::Settings::CommunicationChannel_t activeCommunicationChannel;
 
 hal::storage::Settings settingsStorage;
 hal::storage::TurnoutMap turnoutMapStorage;
@@ -42,22 +45,11 @@ class TxCbk : public RR32Can::callback::TxCbk {
    * \brief Send an arbitrary packet via CAN
    */
   void SendPacket(const RR32Can::CanFrame& frame) override {
-    if (activeCommunicationChannel == application::model::Settings::CommunicationChannel_t::CAN &&
-        canMgr.isActive()) {
-      canMgr.SendPacket(frame.id, frame.data);
-    } else if (activeCommunicationChannel ==
-                   application::model::Settings::CommunicationChannel_t::WIFI &&
-               isWifiAvailable()) {
-      WiFiSendPacket(frame.id, frame.data);
-    } else {
-      printf("No active communication channels available.\n");
-    }
+    connectionService.send(frame);
   }
 };
 
 TxCbk txCbk;
-
-void activateCommunicationChannel(application::model::Settings::CommunicationChannel_t channel);
 
 void setup() {
   statusLed.begin(STATUS_LED_PIN, STATUS_LED_ACTIVE_HIGH);
@@ -79,11 +71,11 @@ void setup() {
 
   const application::model::Settings& userSettings = masterControl.getUserSettings();
 
-  canMgr.begin();
-  setupWifi();
-
-  activeCommunicationChannel = userSettings.communicationChannel;
-  activateCommunicationChannel(userSettings.communicationChannel);
+  canTransport.begin();
+  wifiTransport.begin();
+  connectionService.setFrameHandler(
+      [](const RR32Can::CanFrame& frame) { RR32Can::RR32Can.HandlePacket(frame); });
+  connectionService.begin(userSettings.communicationChannel);
 
   RR32Can::Station::CallbackStruct callbacks;
   callbacks.tx = &txCbk;
@@ -92,9 +84,9 @@ void setup() {
   callbacks.accessory = &masterControl;
   RR32Can::RR32Can.begin(RR32CanUUID, callbacks);
 
-  consoleMgr.setupCommands(masterControl.getActionListModel(),
-                           masterControl.getActionListProcessor(), actionListStorage);
+  consoleMgr.setupCommands(masterControl.accessories(), serialBridge);
 
+  consoleMgr.StartOutputTask(serialBridge);
   consoleMgr.StartTask();
 }
 
@@ -104,39 +96,18 @@ void loop() {
   input.loop();
 
   masterControl.loop();
+  serialBridge.loop(masterControl);
 
-  WifiInputLoop();
-
-  canMgr.loop();
-
-  application::model::Settings::CommunicationChannel_t newChannel =
-      masterControl.getUserSettings().communicationChannel;
-
-  if (activeCommunicationChannel != newChannel) {
-    activateCommunicationChannel(newChannel);
-    activeCommunicationChannel = newChannel;
-  }
+  connectionService.setChannel(masterControl.getUserSettings().communicationChannel);
+  connectionService.loop();
 
   // Application-level indication policy; extend here for other status sources.
-  statusLed.setMode(canMgr.hasError() ? hal::StatusLed::Mode::Blink : hal::StatusLed::Mode::Off);
+  statusLed.setMode(canTransport.hasError() ? hal::StatusLed::Mode::Blink
+                                             : hal::StatusLed::Mode::Off);
   statusLed.loop();
 
   auto& displayModel = masterControl.getDisplayModel();
-  displayModel.setCan(canMgr.isActive());
-  displayModel.setWifi(isWifiAvailable());
+  displayModel.setCan(connectionService.isCanOperational());
+  displayModel.setWifi(connectionService.isWifiOperational());
   displayDriver.loop(displayModel);
-}
-
-void activateCommunicationChannel(application::model::Settings::CommunicationChannel_t channel) {
-  switch (channel) {
-    case application::model::Settings::CommunicationChannel_t::CAN:
-      stopWifi();
-      canMgr.startCan();
-      break;
-
-    case application::model::Settings::CommunicationChannel_t::WIFI:
-      canMgr.stopCan();
-      startWifi();
-      break;
-  }
 }

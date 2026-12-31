@@ -181,6 +181,24 @@ When in the Turnout mapping menu:
 Possible extension: Use the function buttons to increase/decrease in steps of 10
 
 
+### Serial Console
+
+The serial console (115200 baud, 8N1) provides commands for inspecting and
+selecting locomotives:
+
+```text
+loco list
+loco select "Engine name"
+```
+
+Commands are queued to the main loop, so results are reported asynchronously.
+`loco list` streams each index and name and finishes with an entry count.
+Incomplete downloads or output overflow are reported as `INCOMPLETE`; listing
+does not change the active locomotive. `loco select` downloads the selected
+locomotive and synchronizes its speed and direction before enabling control. It
+updates the same active locomotive shown on the display and fails back to idle
+if the locomotive or state feedback is unavailable.
+
 ### Unit Testing
 
 This project includes a CMake project.

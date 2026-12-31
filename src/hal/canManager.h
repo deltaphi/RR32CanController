@@ -1,8 +1,11 @@
 #ifndef __HAL_CANMANAGER_H__
 #define __HAL_CANMANAGER_H__
 
+#include <functional>
+
 #include "config.h"
 
+#include "RR32Can/messages/CanFrame.h"
 #include "RR32Can/messages/Data.h"
 #include "RR32Can/messages/Identifier.h"
 
@@ -30,7 +33,11 @@ class canManager {
 
   void SendPacket(const RR32Can::Identifier& id, const RR32Can::Data& data);
 
+  using FrameHandler = std::function<void(const RR32Can::CanFrame&)>;
+  void setFrameHandler(FrameHandler handler) { frameHandler = std::move(handler); }
+
  private:
+  FrameHandler frameHandler;
   void setError(bool error) { canError = error; }
   bool canError = false;
   bool driverInstalled = false;
